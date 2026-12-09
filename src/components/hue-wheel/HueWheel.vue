@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useWorkspace } from '../../composables/workspaceContext'
+import { useCoarsePointer } from '../../composables/useCoarsePointer'
 
 const WHEEL_R = 88
 const MARKER_R = 72
 
+defineProps<{
+  hideHeading?: boolean
+}>()
+
 const { catalog, workspace, harmonyHighlightHueIds, toggleHue } = useWorkspace()
+const { coarse } = useCoarsePointer()
+
+const markerVisualR = 11
+const markerHitR = computed(() => (coarse.value ? 22 : 16))
 
 const hues = computed(() => catalog.principalHues)
 
@@ -28,7 +37,7 @@ function isHarmonyHighlighted(hueId: string): boolean {
 
 <template>
   <div class="panel">
-    <h2 class="heading">11-hue circle</h2>
+    <h2 v-if="!hideHeading" class="heading">11-hue circle</h2>
     <svg
       class="wheel"
       viewBox="-110 -110 220 220"
@@ -60,13 +69,21 @@ function isHarmonyHighlighted(hueId: string): boolean {
           tabindex="0"
           :aria-pressed="isSelected(hue.id)"
           :aria-label="`${hue.label}, ${hue.evidenceStatus}`"
-          @click="toggleHue(hue.id)"
+          @pointerup.stop="toggleHue(hue.id)"
           @keydown.enter="toggleHue(hue.id)"
         >
           <circle
             :cx="huePosition(hue.angleDegrees).x"
             :cy="huePosition(hue.angleDegrees).y"
-            r="11"
+            :r="markerHitR"
+            class="hit"
+            fill="transparent"
+          />
+          <circle
+            :cx="huePosition(hue.angleDegrees).x"
+            :cy="huePosition(hue.angleDegrees).y"
+            :r="markerVisualR"
+            class="swatch"
             :fill="hue.displayColor"
             stroke="currentColor"
             stroke-width="2"
@@ -103,10 +120,11 @@ function isHarmonyHighlighted(hueId: string): boolean {
 }
 .wheel {
   width: 100%;
-  max-width: 200px;
+  max-width: min(100%, 240px);
   margin: 0.25rem auto 0;
   display: block;
   color: var(--border);
+  touch-action: manipulation;
 }
 .ring {
   stroke: var(--border);
@@ -124,11 +142,14 @@ function isHarmonyHighlighted(hueId: string): boolean {
   background: none;
   color: var(--text-h);
 }
+.marker .swatch {
+  pointer-events: none;
+}
 .marker.selected {
   color: var(--accent, #4a6741);
   filter: drop-shadow(0 0 3px var(--accent, #4a6741));
 }
-.marker.harmony circle {
+.marker.harmony .swatch {
   stroke-width: 3;
   stroke: var(--warning, #b8860b);
 }

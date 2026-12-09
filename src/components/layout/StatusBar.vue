@@ -32,8 +32,16 @@ const { cullingResult, workspace, statusMessage, clearAllOverrides } =
 .status {
   border-top: 1px solid var(--border);
   padding: 0.6rem 1rem;
+  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
   font-size: 0.8rem;
   color: var(--text);
+}
+@media (max-width: 900px) {
+  .status {
+    padding: 0.4rem 0.85rem;
+    padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
+    font-size: 0.68rem;
+  }
 }
 .status p {
   margin: 0.2rem 0;

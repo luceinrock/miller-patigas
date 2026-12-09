@@ -1,12 +1,17 @@
+const PLANE_COLUMNS = 5
+
 /** Screen-only placeholder; never HISTORICAL_MEASURED. */
 export function placeholderHexFromHue(
   baseAngleDegrees: number,
   slot: number,
 ): string {
-  const hue = (baseAngleDegrees + (slot - 1) * 4) % 360
-  const s = 0.55
-  const l = 0.32 + ((slot - 1) % 5) * 0.08
-  return hslToHex(hue, s, l)
+  const index = slot - 1
+  const row = Math.floor(index / PLANE_COLUMNS)
+  const col = index % PLANE_COLUMNS
+  const hue = (baseAngleDegrees + col * 4 + row * 2) % 360
+  const s = Math.max(0.08, 0.58 - row * 0.18)
+  const l = 0.22 + row * 0.26 + col * 0.04
+  return hslToHex(hue, Math.min(1, s), Math.min(0.97, l))
 }
 
 /** Wider hue/sat/light spread on the 3×5 plane grid — display option only. */
@@ -20,13 +25,16 @@ export function richerPlaceholderHexFromHue(
   const col = index % columns
   const hueOffset = (col - 2) * 14 + row * 5
   const hue = (baseAngleDegrees + hueOffset + 360) % 360
-  const s = 0.42 + (col / Math.max(1, columns - 1)) * 0.52
-  const l = 0.2 + row * 0.24 + (col % 2) * 0.06
-  return hslToHex(hue, Math.min(1, s), Math.min(0.88, l))
+  const s = 0.35 + (col / Math.max(1, columns - 1)) * 0.58
+  const l = 0.08 + row * 0.32 + (col % 2) * 0.08
+  return hslToHex(hue, Math.min(1, s), Math.min(0.99, l))
 }
 
+/** Grayscale ramp from pure black (slot 1) to pure white (last slot). */
 export function grayscalePlaceholderHex(slot: number, total: number): string {
-  const l = 0.12 + ((slot - 1) / Math.max(1, total - 1)) * 0.76
+  if (total <= 1) return '#808080'
+  const t = (slot - 1) / (total - 1)
+  const l = t
   return hslToHex(0, 0, l)
 }
 

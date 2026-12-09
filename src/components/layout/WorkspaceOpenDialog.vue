@@ -193,4 +193,20 @@ async function onFileSelected(event: Event): Promise<void> {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
 }
+@media (max-width: 900px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet {
+    width: 100%;
+    max-height: min(88vh, 100%);
+    border-radius: 12px 12px 0 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
 </style>

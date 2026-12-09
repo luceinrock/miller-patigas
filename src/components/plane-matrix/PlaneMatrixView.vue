@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { useWorkspace } from '../../composables/workspaceContext'
+import { useCoarsePointer } from '../../composables/useCoarsePointer'
 import { CHIP_GAP, CHIP_SIZE } from '../../domain/geometry/constants'
 import { planeInstanceToSvgTransform } from '../../domain/geometry/svg'
 import type { WorkspacePlaneInstance } from '../../domain/types'
@@ -31,6 +32,12 @@ const {
 } = useWorkspace()
 
 const svgRef = ref<SVGSVGElement | null>(null)
+const { coarse } = useCoarsePointer()
+
+const TAP_SLOP_PX = 10
+const orientHandleR = computed(() => (coarse.value ? 12 : 6))
+const pivotHandleR = computed(() => (coarse.value ? 14 : 8))
+const blockChipInspectUntil = ref(0)
 
 const grill = computed(() =>
   catalog.grillDefinitions.find((g) => g.id === workspace.grillId),
@@ -147,6 +154,9 @@ interface DragState {
   pointerId: number
   anchorSvgX: number
   anchorSvgY: number
+  startClientX: number
+  startClientY: number
+  moved: boolean
   instanceId?: string
   originX: number
   originY: number
@@ -205,6 +215,9 @@ function startDrag(
     pointerId: event.pointerId,
     anchorSvgX: p.x,
     anchorSvgY: p.y,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    moved: false,
     instanceId,
     originX,
     originY,
@@ -236,6 +249,9 @@ function beginOrientationDrag(
     pointerId: event.pointerId,
     anchorSvgX: p.x,
     anchorSvgY: p.y,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    moved: false,
     instanceId,
     originX: pivotX,
     originY: pivotY,
@@ -317,10 +333,18 @@ function applyOrientationFromDrag(p: { x: number; y: number }, state: DragState)
   }
 }
 
+function pointerMovedBeyondTapSlop(state: DragState, event: PointerEvent): void {
+  if (state.moved) return
+  const dx = event.clientX - state.startClientX
+  const dy = event.clientY - state.startClientY
+  if (Math.hypot(dx, dy) > TAP_SLOP_PX) state.moved = true
+}
+
 function onPointerMove(event: PointerEvent): void {
   const state = drag.value
   const svg = svgRef.value
   if (!state || !svg || state.pointerId !== event.pointerId) return
+  pointerMovedBeyondTapSlop(state, event)
   const p = clientToSvgPoint(svg, event.clientX, event.clientY)
   const dx = Math.round(p.x - state.anchorSvgX)
   const dy = Math.round(p.y - state.anchorSvgY)
@@ -346,10 +370,20 @@ function onPointerMove(event: PointerEvent): void {
 
 function endDrag(event: PointerEvent): void {
   const svg = svgRef.value
-  if (drag.value?.pointerId === event.pointerId) {
+  const state = drag.value
+  if (state?.pointerId === event.pointerId) {
+    pointerMovedBeyondTapSlop(state, event)
+    if (state.moved) {
+      blockChipInspectUntil.value = performance.now() + 350
+    }
     drag.value = null
     svg?.releasePointerCapture(event.pointerId)
   }
+}
+
+function inspectSwatchFromChip(swatchId: string): void {
+  if (performance.now() < blockChipInspectUntil.value) return
+  inspectSwatch(swatchId)
 }
 
 onUnmounted(() => {
@@ -429,7 +463,7 @@ onUnmounted(() => {
               }"
               :cx="orientHandleLocal.cx"
               :cy="orientHandleLocal.cy"
-              r="6"
+              :r="orientHandleR"
               role="button"
               aria-label="Rotate plane"
               @pointerdown.stop="
@@ -449,7 +483,7 @@ onUnmounted(() => {
                 :points="sw.points"
                 stroke="currentColor"
                 stroke-width="1"
-                @click.stop="inspectSwatch(sw.swatchId)"
+                @pointerup.stop="inspectSwatchFromChip(sw.swatchId)"
               />
             </g>
         </g>
@@ -491,7 +525,7 @@ onUnmounted(() => {
             class="orient-handle gray"
             :cx="grayOrientHandleLocal.cx"
             :cy="grayOrientHandleLocal.cy"
-            r="6"
+            :r="orientHandleR"
             role="button"
             aria-label="Rotate grayscale bar"
             @pointerdown.stop="startGrayscaleOrientDrag($event)"
@@ -509,7 +543,7 @@ onUnmounted(() => {
               :points="chip.points"
               stroke="currentColor"
               stroke-width="1"
-              @click.stop="inspectSwatch(chip.swatchId)"
+              @pointerup.stop="inspectSwatchFromChip(chip.swatchId)"
             />
           </g>
         </g>
@@ -534,7 +568,7 @@ onUnmounted(() => {
           class="orient-handle grill"
           :cx="grillOrientGraphic.knob.x"
           :cy="grillOrientGraphic.knob.y"
-          r="6"
+          :r="orientHandleR"
           role="button"
           aria-label="Rotate grill"
           @pointerdown.stop="startGrillOrientDrag($event)"
@@ -545,7 +579,7 @@ onUnmounted(() => {
       <circle
         :cx="grillPivotWorld.x"
         :cy="grillPivotWorld.y"
-        r="8"
+        :r="pivotHandleR"
         class="pivot-handle"
         @pointerdown="
           startDrag(

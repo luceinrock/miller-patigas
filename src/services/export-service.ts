@@ -141,35 +141,161 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return false
 }
 
-const PNG_SWATCH = 28
-const PNG_GAP = 4
-const PNG_PADDING = 8
+export interface PaletteImageSwatch {
+  hex: string
+  label?: string
+}
 
-export function downloadPalettePng(palette: ExportedPaletteSwatch[], filename: string): boolean {
-  if (palette.length === 0) return false
-  const width =
-    PNG_PADDING * 2 + palette.length * PNG_SWATCH + (palette.length - 1) * PNG_GAP
-  const height = PNG_PADDING * 2 + PNG_SWATCH
+export interface PaletteImageOptions {
+  swatchSize?: number
+  gap?: number
+  padding?: number
+  columns?: number
+  showLabels?: boolean
+  background?: string
+}
+
+const DEFAULT_PALETTE_IMAGE: Required<
+  Pick<
+    PaletteImageOptions,
+    'swatchSize' | 'gap' | 'padding' | 'showLabels' | 'background'
+  >
+> = {
+  swatchSize: 52,
+  gap: 6,
+  padding: 12,
+  showLabels: true,
+  background: '#ffffff',
+}
+
+export function paletteImageLayout(
+  swatchCount: number,
+  options: PaletteImageOptions = {},
+): { width: number; height: number; columns: number; rows: number } {
+  if (swatchCount <= 0) {
+    return { width: 0, height: 0, columns: 0, rows: 0 }
+  }
+  const swatchSize = options.swatchSize ?? DEFAULT_PALETTE_IMAGE.swatchSize
+  const gap = options.gap ?? DEFAULT_PALETTE_IMAGE.gap
+  const padding = options.padding ?? DEFAULT_PALETTE_IMAGE.padding
+  const showLabels = options.showLabels ?? DEFAULT_PALETTE_IMAGE.showLabels
+  const labelHeight = showLabels ? 14 : 0
+  const cellH = swatchSize + labelHeight
+  const columns =
+    options.columns ??
+    Math.min(14, Math.max(1, Math.ceil(Math.sqrt(swatchCount * 1.6))))
+  const rows = Math.ceil(swatchCount / columns)
+  const width = padding * 2 + columns * swatchSize + (columns - 1) * gap
+  const height = padding * 2 + rows * cellH + (rows - 1) * gap
+  return { width, height, columns, rows }
+}
+
+export function renderPaletteImageCanvas(
+  swatches: readonly PaletteImageSwatch[],
+  options: PaletteImageOptions = {},
+): HTMLCanvasElement | null {
+  if (swatches.length === 0) return null
+  const swatchSize = options.swatchSize ?? DEFAULT_PALETTE_IMAGE.swatchSize
+  const gap = options.gap ?? DEFAULT_PALETTE_IMAGE.gap
+  const padding = options.padding ?? DEFAULT_PALETTE_IMAGE.padding
+  const showLabels = options.showLabels ?? DEFAULT_PALETTE_IMAGE.showLabels
+  const background = options.background ?? DEFAULT_PALETTE_IMAGE.background
+  const labelHeight = showLabels ? 14 : 0
+  const cellH = swatchSize + labelHeight
+  const { width, height, columns } = paletteImageLayout(swatches.length, options)
+
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) return false
-  ctx.fillStyle = '#f8f6f1'
+  if (!ctx) return null
+
+  ctx.fillStyle = background
   ctx.fillRect(0, 0, width, height)
-  let x = PNG_PADDING
-  for (const sw of palette) {
-    ctx.fillStyle = sw.hex
-    ctx.strokeStyle = '#333'
-    ctx.lineWidth = 1
-    ctx.fillRect(x, PNG_PADDING, PNG_SWATCH, PNG_SWATCH)
-    ctx.strokeRect(x, PNG_PADDING, PNG_SWATCH, PNG_SWATCH)
-    x += PNG_SWATCH + PNG_GAP
+
+  if (showLabels) {
+    ctx.fillStyle = '#1a181c'
+    ctx.font = '10px ui-monospace, monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
   }
+
+  for (let i = 0; i < swatches.length; i++) {
+    const sw = swatches[i]!
+    const col = i % columns
+    const row = Math.floor(i / columns)
+    const x = padding + col * (swatchSize + gap)
+    const y = padding + row * (cellH + gap)
+
+    ctx.fillStyle = sw.hex
+    ctx.fillRect(x, y, swatchSize, swatchSize)
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(x + 0.5, y + 0.5, swatchSize - 1, swatchSize - 1)
+
+    if (showLabels) {
+      const label = sw.label ?? sw.hex
+      ctx.fillStyle = '#1a181c'
+      ctx.fillText(label, x + swatchSize / 2, y + swatchSize + 2)
+    }
+  }
+
+  return canvas
+}
+
+export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), 'image/png')
+  })
+}
+
+export async function copyPaletteImageToClipboard(
+  swatches: readonly PaletteImageSwatch[],
+  options: PaletteImageOptions = {},
+): Promise<boolean> {
+  if (swatches.length === 0) return false
+  const canvas = renderPaletteImageCanvas(swatches, options)
+  if (!canvas) return false
+  const blob = await canvasToPngBlob(canvas)
+  if (!blob) return false
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard?.write ||
+    typeof ClipboardItem === 'undefined'
+  ) {
+    return false
+  }
+  await navigator.clipboard.write([
+    new ClipboardItem({
+      'image/png': blob,
+    }),
+  ])
+  return true
+}
+
+export function downloadCanvasPng(
+  canvas: HTMLCanvasElement,
+  filename: string,
+): boolean {
   const dataUrl = canvas.toDataURL('image/png')
   const anchor = document.createElement('a')
   anchor.href = dataUrl
   anchor.download = filename
   anchor.click()
   return true
+}
+
+export function paletteToImageSwatches(
+  palette: ExportedPaletteSwatch[],
+): PaletteImageSwatch[] {
+  return palette.map((sw) => ({ hex: sw.hex, label: sw.hex }))
+}
+
+export function downloadPalettePng(
+  palette: ExportedPaletteSwatch[],
+  filename: string,
+): boolean {
+  const canvas = renderPaletteImageCanvas(paletteToImageSwatches(palette))
+  if (!canvas) return false
+  return downloadCanvasPng(canvas, filename)
 }

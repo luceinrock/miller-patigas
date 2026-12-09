@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+async function openHueCircle(page: import('@playwright/test').Page) {
+  const fold = page.locator('details.hue-fold')
+  if (!(await fold.getAttribute('open'))) {
+    await fold.locator('summary').click()
+    await expect(fold).toHaveAttribute('open', '')
+  }
+}
+
 async function openPlaneGrayscaleControls(page: import('@playwright/test').Page) {
   const fold = page.locator('details').filter({ hasText: 'Planes, grayscale, draw order' })
   await fold.locator('summary').click()
@@ -10,13 +18,14 @@ test.describe('Milestone 1 UI smoke', () => {
   test('app loads workbench regions', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('banner')).toContainText('Miller-Patigas Color Culler')
-    await expect(page.getByRole('heading', { name: '11-hue circle' })).toBeVisible()
+    await expect(page.locator('summary', { hasText: '11-hue circle' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Plane matrix · grill' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Culled palette' })).toBeVisible()
   })
 
   test('select hue adds plane and updates culled palette', async ({ page }) => {
     await page.goto('/')
+    await openHueCircle(page)
     const status = page.getByRole('status')
 
     await page.getByRole('button', { name: /Red,/ }).click()
@@ -37,6 +46,7 @@ test.describe('Milestone 1 UI smoke', () => {
 
   test('grill transform changes automatic cull count', async ({ page }) => {
     await page.goto('/')
+    await openHueCircle(page)
     await page.getByRole('button', { name: /Red,/ }).click()
 
     const status = page.getByRole('status')
@@ -57,6 +67,7 @@ test.describe('Milestone 1 UI smoke', () => {
 
   test('grayscale visibility affects culling', async ({ page }) => {
     await page.goto('/')
+    await openHueCircle(page)
     await page.getByRole('button', { name: /Red,/ }).click()
 
     const status = page.getByRole('status')
@@ -78,6 +89,7 @@ test.describe('Milestone 1 UI smoke', () => {
 
   test('save and reload restores workspace', async ({ page }) => {
     await page.goto('/')
+    await openHueCircle(page)
     await page.getByRole('button', { name: /Blue,/ }).click()
 
     await page.getByRole('button', { name: 'Save' }).click()
@@ -94,6 +106,7 @@ test.describe('Milestone 1 UI smoke', () => {
 
   test('export JSON and CSS from dialog', async ({ page }) => {
     await page.goto('/')
+    await openHueCircle(page)
     await page.getByRole('button', { name: /Red,/ }).click()
     await expect
       .poll(async () => {

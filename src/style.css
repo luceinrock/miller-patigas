@@ -1,14 +1,24 @@
 :root {
-  --text: #5c5a62;
-  --text-h: #1a181c;
-  --bg: #f8f6f1;
-  --border: #c8c4ba;
-  --code-bg: #ebe8e0;
-  --accent: #5c4a7a;
-  --cull-accent: #2d6a4f;
+  /* Mini site theme preset 1 (Miller-Patigas culled palette export) */
+  --ms-bg: #ffffff;
+  --ms-surface: #e0e5eb;
+  --ms-text: #1a181c;
+  --ms-primary: #7ea2c8;
+  --ms-primary-text: #1a181c;
+  --ms-accent: #c7d3db;
+  --ms-muted: #c8957e;
+  --ms-on-surface: #1a181c;
+
+  --text-h: var(--ms-text);
+  --text: #5c6570;
+  --bg: var(--ms-surface);
+  --border: #c7d3db;
+  --code-bg: #e8edf2;
+  --accent: var(--ms-accent);
+  --cull-accent: var(--ms-primary);
   --warning: #8a6d1f;
-  --matrix-bg: rgba(0, 0, 0, 0.03);
-  --workbench-bg: var(--bg);
+  --matrix-bg: color-mix(in srgb, var(--ms-primary) 6%, var(--ms-bg));
+  --workbench-bg: var(--ms-bg);
 
   --sans: 'Segoe UI', system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -23,16 +33,30 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #a8a5ad;
-    --text-h: #eceae8;
-    --bg: #1c1b1f;
-    --border: #3d3a42;
-    --code-bg: #2a2830;
-    --accent: #b4a3d0;
-    --cull-accent: #52b788;
+    --ms-bg: #151a1f;
+    --ms-surface: #222a32;
+    --ms-text: #f0f2f5;
+    --ms-primary: #7ea2c8;
+    --ms-primary-text: #1a181c;
+    --ms-accent: #5a6d7d;
+    --ms-muted: #c8957e;
+    --ms-on-surface: #f0f2f5;
+
+    --text-h: var(--ms-text);
+    --text: #a8b0b8;
+    --bg: var(--ms-surface);
+    --border: #3d4a56;
+    --code-bg: #2a333c;
+    --accent: var(--ms-accent);
+    --cull-accent: var(--ms-primary);
     --warning: #d4a843;
-    --matrix-bg: rgba(255, 255, 255, 0.03);
+    --matrix-bg: color-mix(in srgb, var(--ms-accent) 10%, var(--ms-bg));
+    --workbench-bg: var(--ms-bg);
   }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 html,
@@ -40,6 +64,56 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow: auto;
+    overflow-x: hidden;
+  }
+
+  #app {
+    height: auto;
+    min-height: 100%;
+    max-height: none;
+    overflow: visible;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  summary,
+  input[type='checkbox'],
+  input[type='radio'] {
+    touch-action: manipulation;
+  }
+
+  input[type='range'] {
+    min-height: 2.25rem;
+    touch-action: pan-y;
+  }
+
+  .tool-btn,
+  .harmony-btn,
+  .workbench-fold > summary,
+  .open-btn,
+  .import-btn,
+  .copy-all,
+  .toggle-view,
+  .swatch-btn {
+    min-height: 2.75rem;
+  }
+
+  .icon-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 
 h1,
@@ -67,4 +141,15 @@ code {
   padding: 0.1em 0.35em;
   border-radius: 3px;
   background: var(--code-bg);
+}
+
+.tool-btn.primary {
+  background: var(--ms-primary);
+  color: var(--ms-primary-text);
+  border-color: var(--ms-primary);
+}
+
+.tool-btn.primary:not(:disabled):hover {
+  border-color: var(--ms-accent);
+  filter: brightness(1.05);
 }

@@ -4,8 +4,10 @@ import { useWorkspace } from '../../composables/workspaceContext'
 import {
   buildPaletteEntries,
   buildWorkspaceExportDocument,
+  copyPaletteImageToClipboard,
   copyTextToClipboard,
   downloadPalettePng,
+  paletteToImageSwatches,
   downloadTextFile,
   paletteHexList,
   paletteToCssVariables,
@@ -60,8 +62,20 @@ function exportPng(): void {
     return
   }
   const ok = downloadPalettePng(palette.value, `${safeName.value}-palette.png`)
-  statusMessage.value = ok ? 'Downloaded PNG palette strip.' : 'PNG export failed.'
+  statusMessage.value = ok ? 'Downloaded PNG palette grid.' : 'PNG export failed.'
   closeExportDialog()
+}
+
+async function copyPalettePng(): Promise<void> {
+  if (!hasPalette.value) {
+    statusMessage.value = 'Nothing to copy — culled palette is empty.'
+    return
+  }
+  const ok = await copyPaletteImageToClipboard(paletteToImageSwatches(palette.value))
+  statusMessage.value = ok
+    ? 'Copied palette PNG to clipboard.'
+    : 'Image clipboard unavailable.'
+  if (ok) closeExportDialog()
 }
 </script>
 
@@ -98,8 +112,13 @@ function exportPng(): void {
           </button>
         </li>
         <li>
+          <button type="button" class="act" :disabled="!hasPalette" @click="copyPalettePng">
+            Copy palette image
+          </button>
+        </li>
+        <li>
           <button type="button" class="act" :disabled="!hasPalette" @click="exportPng">
-            PNG palette strip
+            Download PNG palette
           </button>
         </li>
       </ul>
@@ -177,5 +196,21 @@ function exportPng(): void {
   margin: 0.65rem 0 0;
   font-size: 0.75rem;
   color: var(--text);
+}
+@media (max-width: 900px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet {
+    width: 100%;
+    max-height: min(88vh, 100%);
+    border-radius: 12px 12px 0 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 </style>

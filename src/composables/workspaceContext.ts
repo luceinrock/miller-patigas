@@ -22,6 +22,11 @@ import {
   DEFAULT_GRILL_TRANSFORM,
 } from '../domain/workspace/defaults'
 import {
+  addHuePlaneToWorkspace,
+  addHuePlanesToWorkspace,
+  planeDefinitionIdForHue,
+} from '../domain/workspace/add-hue-plane'
+import {
   applyWorkspaceState,
   createEmptyWorkspace,
   validateWorkspace,
@@ -107,13 +112,6 @@ export interface WorkspaceContext {
 
 const workspaceKey: InjectionKey<WorkspaceContext> = Symbol('miller-workspace')
 
-function planeDefinitionIdForHue(
-  catalog: Readonly<FixtureCatalog>,
-  hueId: string,
-): string | undefined {
-  return catalog.planeDefinitions.find((p) => p.hueId === hueId)?.id
-}
-
 function replaceWorkspaceState(
   target: ColorCullerWorkspace,
   source: PersistedWorkspace,
@@ -192,27 +190,12 @@ export function provideWorkspace(): WorkspaceContext {
       return
     }
 
-    if (
-      workspace.planeInstances.some((inst) => inst.planeDefinitionId === planeDefId)
-    ) {
-      if (!workspace.activeHueIds.includes(hueId)) {
-        workspace.activeHueIds = [...workspace.activeHueIds, hueId]
-      }
-      return
+    const added = addHuePlaneToWorkspace(catalog, workspace, hueId)
+    if (added.changed) {
+      if (added.instanceId) selectedPlaneInstanceId.value = added.instanceId
+      normalizeGrayscaleStackIndex()
+      touchUpdated()
     }
-
-    workspace.activeHueIds = [...workspace.activeHueIds, hueId]
-    const instanceId = crypto.randomUUID()
-    workspace.planeInstances.push({
-      instanceId,
-      planeDefinitionId: planeDefId,
-      x: 36,
-      y: 36 + workspace.planeInstances.length * 12,
-      orientationDegrees: 0,
-    })
-    selectedPlaneInstanceId.value = instanceId
-    normalizeGrayscaleStackIndex()
-    touchUpdated()
   }
 
   function normalizeGrayscaleStackIndex(): void {
@@ -239,8 +222,25 @@ export function provideWorkspace(): WorkspaceContext {
   }
 
   function setActiveHarmony(harmonyId: string | null): void {
-    activeHarmonyId.value =
-      activeHarmonyId.value === harmonyId ? null : harmonyId
+    const wasActive = activeHarmonyId.value === harmonyId
+    activeHarmonyId.value = wasActive ? null : harmonyId
+
+    if (wasActive || !harmonyId) return
+
+    const rel = catalog.harmonyRelationships.find((h) => h.id === harmonyId)
+    if (!rel) return
+
+    const { changed, lastInstanceId } = addHuePlanesToWorkspace(
+      catalog,
+      workspace,
+      rel.hueIds,
+    )
+    if (!changed) return
+
+    if (lastInstanceId) selectedPlaneInstanceId.value = lastInstanceId
+    normalizeGrayscaleStackIndex()
+    touchUpdated()
+    setStatus(`Added ${rel.label} to the matrix.`)
   }
 
   function inspectSwatch(swatchId: string | null): void {

@@ -2,6 +2,9 @@
 import { contrastTargetCount } from '../../domain/color/contrast-filter'
 import { useWorkspace } from '../../composables/workspaceContext'
 import { useCulledDisplayPaletteInject } from '../../composables/useCulledDisplayPalette'
+import { useMobileWorkbench } from '../../composables/useMobileWorkbench'
+
+const { mobile } = useMobileWorkbench()
 
 const {
   compactView,
@@ -18,6 +21,7 @@ const {
   clampSaturation,
   clampLightness,
   copyAllHex,
+  copyPaletteImage,
   copyOneHex,
   rowAriaLabel,
 } = useCulledDisplayPaletteInject()
@@ -45,7 +49,15 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
           :disabled="!paletteRows.length"
           @click="copyAllHex"
         >
-          Copy all HEX
+          Copy HEX
+        </button>
+        <button
+          type="button"
+          class="copy-all"
+          :disabled="!paletteRows.length"
+          @click="copyPaletteImage"
+        >
+          Copy image
         </button>
       </div>
     </div>
@@ -53,8 +65,13 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
       Select hues and adjust the grill. Manual includes appear with
       <span class="tag">manual-include</span>.
     </p>
-    <fieldset v-else class="hsl-filter">
-      <legend class="filter-legend">Culled display</legend>
+    <details v-else class="filter-fold" :open="!mobile">
+      <summary class="filter-summary">
+        Filters &amp; contrast
+        <span v-if="displayAdjustActive" class="filter-active-tag">active</span>
+      </summary>
+      <fieldset class="hsl-filter">
+      <legend class="filter-legend visually-hidden">Culled display</legend>
       <div class="filter-head">
         <span class="filter-count">
           {{ paletteRows.length }} / {{ hslFilteredTotal }}
@@ -159,6 +176,7 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
         <span class="range-val">{{ hslFilter.lMin }}% – {{ hslFilter.lMax }}%</span>
       </div>
     </fieldset>
+    </details>
     <p v-if="culledTotal && !paletteRows.length" class="empty filter-empty">
       No colors match the HSL or contrast filters. Widen the sliders or reset.
     </p>
@@ -257,6 +275,7 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
   flex: 1;
   min-height: 0;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .head-row {
   display: flex;
@@ -330,12 +349,61 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
   opacity: 0.5;
   cursor: not-allowed;
 }
+.filter-fold {
+  margin: 0 0 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.25rem 0.4rem;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.filter-summary {
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-h);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.filter-summary::-webkit-details-marker {
+  display: none;
+}
+.filter-summary::before {
+  content: '▸ ';
+  font-size: 0.65rem;
+  color: var(--text);
+}
+.filter-fold[open] .filter-summary::before {
+  content: '▾ ';
+}
+.filter-active-tag {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cull-accent);
+  font-weight: 600;
+}
 .hsl-filter {
-  margin: 0 0 0.65rem;
-  padding: 0.5rem 0.55rem;
+  margin: 0.35rem 0 0;
+  padding: 0.45rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: 4px;
   min-width: 0;
+  border: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
 .filter-legend {
   font-size: 0.72rem;
@@ -520,5 +588,30 @@ const { inspectSwatch, inspectedSwatchId, excludeSwatch } = useWorkspace()
 .tag.prov {
   font-size: 0.58rem;
   opacity: 0.9;
+}
+@media (max-width: 900px) {
+  .head-row {
+    margin-bottom: 0.35rem;
+  }
+  .filter-fold:not([open]) {
+    margin-bottom: 0.25rem;
+  }
+  .chip-area {
+    min-height: 10rem;
+  }
+  .compact-chip {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .color-chip {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+@media (pointer: coarse) {
+  .compact-chip {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
 }
 </style>

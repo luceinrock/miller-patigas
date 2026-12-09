@@ -129,4 +129,20 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 3px;
 }
+@media (max-width: 900px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet {
+    width: 100%;
+    max-height: min(88vh, 100%);
+    border-radius: 12px 12px 0 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+  .close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
 </style>

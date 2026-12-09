@@ -5,6 +5,7 @@ import { createEmptyWorkspace } from '../../src/domain/validation/workspace'
 import {
   buildWorkspaceExportDocument,
   paletteHexList,
+  paletteImageLayout,
   paletteToCssVariables,
   resolveSwatchHex,
   workspaceExportToJson,
@@ -80,5 +81,12 @@ describe('export service', () => {
       },
     ])
     expect(list).toBe('#111111\n#222222')
+  })
+
+  it('layouts palette images in a grid with labels', () => {
+    const layout = paletteImageLayout(20, { swatchSize: 52, gap: 6, padding: 12 })
+    expect(layout.columns).toBeGreaterThan(1)
+    expect(layout.rows).toBeGreaterThan(1)
+    expect(layout.width).toBeGreaterThan(layout.height / 3)
   })
 })

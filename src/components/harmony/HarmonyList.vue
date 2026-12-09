@@ -15,7 +15,9 @@ const { catalog, activeHarmonyId, setActiveHarmony } = useWorkspace()
         @click="setActiveHarmony(rel.id)"
       >
         <span class="label">{{ rel.label }}</span>
-        <span class="meta">{{ rel.type.replace('_', ' ') }}</span>
+        <span class="meta"
+          >{{ rel.type.replace('_', ' ') }} · adds hues to matrix</span
+        >
         <EvidenceBadge :status="rel.evidenceStatus" />
       </button>
     </li>

@@ -1,7 +1,7 @@
 import { grayscalePlaceholderHex } from '../domain/color/placeholder'
 import type { GrayscaleDefinition } from '../domain/types'
 
-const GRAYSCALE_STEPS = 5
+const GRAYSCALE_STEPS = 7
 
 function buildGrayscaleSwatches(): GrayscaleDefinition['swatches'] {
   return Array.from({ length: GRAYSCALE_STEPS }, (_, i) => {
@@ -23,5 +23,6 @@ export const grayscaleDefinition: GrayscaleDefinition = {
   id: 'grayscale-default-v1',
   swatches: buildGrayscaleSwatches(),
   evidenceStatus: 'RECONSTRUCTION',
-  notes: 'Five-step row placeholder until primary source confirms grayscale layout.',
+  notes:
+    'Seven-step row (black→white) placeholder until primary source confirms grayscale layout.',
 }

@@ -1,7 +1,12 @@
 import { computed, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { inject, provide } from 'vue'
 import { useWorkspace } from './workspaceContext'
-import { buildPaletteEntries, copyTextToClipboard } from '../services/export-service'
+import {
+  buildPaletteEntries,
+  copyPaletteImageToClipboard,
+  copyTextToClipboard,
+  type PaletteImageSwatch,
+} from '../services/export-service'
 import type { CulledSwatch } from '../domain/culling/types'
 import type { ExportedPaletteSwatch } from '../services/export-service'
 import { hexToHsl } from '../domain/color/format'
@@ -46,6 +51,7 @@ export interface CulledDisplayPaletteContext {
   clampSaturation: () => void
   clampLightness: () => void
   copyAllHex: () => Promise<void>
+  copyPaletteImage: () => Promise<void>
   copyOneHex: (hex: string) => Promise<void>
   rowAriaLabel: (row: CulledPaletteRow) => string
 }
@@ -157,6 +163,13 @@ export function useCulledDisplayPalette(): CulledDisplayPaletteContext {
     if (f.lMin > f.lMax) hslFilter.value = { ...f, lMax: f.lMin }
   }
 
+  function paletteRowsAsImageSwatches(): PaletteImageSwatch[] {
+    return paletteRows.value.map((row) => ({
+      hex: displayHexForRow(row),
+      label: displayHexForRow(row),
+    }))
+  }
+
   async function copyAllHex(): Promise<void> {
     if (!paletteRows.value.length) {
       statusMessage.value = 'No HEX values to copy.'
@@ -167,6 +180,17 @@ export function useCulledDisplayPalette(): CulledDisplayPaletteContext {
     statusMessage.value = ok
       ? 'Copied all culled HEX values.'
       : 'Clipboard unavailable.'
+  }
+
+  async function copyPaletteImage(): Promise<void> {
+    if (!paletteRows.value.length) {
+      statusMessage.value = 'No colors to copy as image.'
+      return
+    }
+    const ok = await copyPaletteImageToClipboard(paletteRowsAsImageSwatches())
+    statusMessage.value = ok
+      ? 'Copied culled palette as PNG — paste into your graphics app.'
+      : 'Image clipboard unavailable (try Export → PNG or use HTTPS).'
   }
 
   async function copyOneHex(hex: string): Promise<void> {
@@ -199,6 +223,7 @@ export function useCulledDisplayPalette(): CulledDisplayPaletteContext {
     clampSaturation,
     clampLightness,
     copyAllHex,
+    copyPaletteImage,
     copyOneHex,
     rowAriaLabel,
   }
